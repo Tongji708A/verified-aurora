@@ -1,0 +1,36 @@
+name: Lean CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+      - name: Axiom audit
+        run: |
+          ~/.elan/bin/lake env lean VerifiedAurora/Audit/Axioms.lean > audit_output.txt
+          cat audit_output.txt
+          python3 - <<'PY'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          txt = open("audit_output.txt", encoding="utf-8").read()
+          checked = 0
+          for m in re.finditer(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", txt, re.DOTALL):
+              checked += 1
+              axs = {x.strip() for x in m.group(2).split(",") if x.strip()}
+              bad = axs - allowed
+              if bad:
+                  print("Disallowed axioms in", m.group(1), ":", bad)
+                  sys.exit(1)
+          for _ in re.finditer(r"'([^']+)'\s+does not depend on any axioms", txt):
+              checked += 1
+          assert checked > 0, "No axiom lines audited!"
+          print(f"Axiom audit clean: {checked} declarations verified.")
+          PY

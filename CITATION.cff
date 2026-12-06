@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this reference Lean 4 formalization, please cite both the original protocol paper (all rights in the underlying cryptographic scheme belong solely to the original authors) and this repository."
+title: "Verified Aurora in Lean 4"
+authors:
+  - family-names: Xu
+    given-names: Hao
+    affiliation: "College of Electronic and Information Engineering, Tongji University"
+license: MIT
+url: "https://github.com/Tongji708A/verified-aurora"
+repository-code: "https://github.com/Tongji708A/verified-aurora"
+date-released: "2026-12-07"
