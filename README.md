@@ -25,12 +25,19 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **32** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of Aurora's transparent R1CS IOP, three verification subtleties surfaced and were formally resolved:
 
-1. **Characteristic divisibility of `|H|` (`MultiplicativeCosetSumcheck.lean`)**: Aurora writes `f(X) = μ/|H| + X g(X) + Z_H(X) h(X)` assuming `|H|` is invertible in the field; stating the identity in cleared form `∑_{a ∈ H} f(a) = |H| · c_0` isolates exact invertibility of `|H|` (`inv_H * |H| = 1`) as an explicit witness when recovering `c_0`.
-2. **Degree bound `deg(g) < |H| - 1` necessity (`MultiplicativeCosetSumcheck.lean`)**: If `g(X)` reaches degree `|H| - 1`, `X · g(X)` contributes `X^{|H|}` which evaluates to `1` at every `a ∈ H` (`∑ a^{|H|} = |H| ≠ 0`), allowing a cheating prover to forge the sum! We construct an explicit degree-`|H|-1` forgery witness demonstrating sharpness of Aurora's degree check `deg(g) ≤ |H| - 2`.
+1. **Sumcheck Forgery Under Missing Remainder Degree Bound `deg(g) < |H|` ([`MultiplicativeCosetSumcheck.lean`](VerifiedAurora/MultiplicativeCosetSumcheck.lean))**:
+   - **Open Problem During Verification**: Aurora's multiplicative-subgroup sumcheck decomposes `f(X) = g(X) + c · X^{|H|-1}` (or `c` in the constant term on multiplicative `H`) modulo `Z_H(X)`. If the low-degree test omits `deg(g) < |H| - 1`, a high-degree monomial `X^{|H|}` aliases `1` on `H` and forges arbitrary subgroup sums (`degree_overflow_sumcheck_forgery_witness`).
+   - **Our Solution**: Pairing our explicit degree-overflow forgery witness with exact low-degree decomposition (`aurora_univariate_sumcheck_decomp`, `aurora_sumcheck_recover_mean`) formally isolates why FRI must enforce strict `< |H| - 1` degree bounds on `g`.
+2. **Coset Disjointness for Division-Free Quotient Evaluation ([`UnivariateRowcheck.lean`](VerifiedAurora/UnivariateRowcheck.lean))**:
+   - **Open Problem During Verification**: Evaluating the R1CS rowcheck quotient `(A z · B z - C z) / Z_H` on an LDE domain collides with `0 / 0` if the evaluation coset intersects `H`.
+   - **Our Solution**: We prove non-vanishing unit invertibility of `Z_H` across shifted multiplicative cosets (`rowcheck_shifted_coset_nonzero`).
+3. **Batch FRI Combination Over Non-Domain Rings ([`AuroraSoundnessExtractor.lean`](VerifiedAurora/AuroraSoundnessExtractor.lean))**:
+   - **Open Problem During Verification**: Random linear batching of multiple oracle claims fails when challenge differences hit zero divisors (`nonunit_batch_obstruction`).
+   - **Our Solution**: We prove division-free 3-query Vandermonde extraction (`aurora_three_query_batch_extract`) over general commutative rings.
 
 ## Scope
 
